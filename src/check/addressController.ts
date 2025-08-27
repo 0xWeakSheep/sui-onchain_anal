@@ -1,5 +1,5 @@
 import { Request, Response, Router } from 'express';
-import { getAddressTransactionHashes } from './addressService';
+import { getAddressTransactionHashes, getMoveFunctionCallers } from './addressService';
 
 const router = Router();
 
@@ -74,6 +74,64 @@ router.get('/transaction-hashes', async (req: Request, res: Response) => {
     console.error('获取交易哈希错误:', error);
     res.status(500).json({
       error: '获取失败',
+      message: error instanceof Error ? error.message : '未知错误'
+    });
+  }
+});
+
+// 查询特定Move函数的调用者接口
+router.get('/move-function-callers', async (req: Request, res: Response) => {
+  try {
+    const { packageId, module, function: functionName, limit = 50 } = req.query;
+
+    // 参数验证
+    if (!packageId || typeof packageId !== 'string') {
+      return res.status(400).json({
+        error: '缺少必要参数',
+        message: '请提供有效的packageId'
+      });
+    }
+
+    if (!module || typeof module !== 'string') {
+      return res.status(400).json({
+        error: '缺少必要参数',
+        message: '请提供有效的module名称'
+      });
+    }
+
+    if (!functionName || typeof functionName !== 'string') {
+      return res.status(400).json({
+        error: '缺少必要参数',
+        message: '请提供有效的function名称'
+      });
+    }
+
+    // 获取Move函数调用者
+    const result = await getMoveFunctionCallers(
+      packageId as string,
+      module as string,
+      functionName as string,
+      parseInt(limit as string)
+    );
+
+    // 返回结果
+    res.json({
+      success: true,
+      data: {
+        packageId,
+        module,
+        function: functionName,
+        limit: parseInt(limit as string),
+        totalTransactions: result.totalTransactions,
+        uniqueCallers: result.callers.length,
+        callers: result.callers
+      }
+    });
+
+  } catch (error) {
+    console.error('查询Move函数调用者错误:', error);
+    res.status(500).json({
+      error: '查询失败',
       message: error instanceof Error ? error.message : '未知错误'
     });
   }
