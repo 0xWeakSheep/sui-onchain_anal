@@ -1,0 +1,74 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import dotenv from 'dotenv';
+import { addressController } from './check/addressController';
+
+// 加载环境变量
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 8766;
+
+// 中间件
+app.use(helmet()); // 安全头
+app.use(cors()); // 跨域支持
+app.use(express.json()); // JSON解析
+app.use(express.urlencoded({ extended: true })); // URL编码解析
+
+// 路由
+app.use('/api/address', addressController);
+
+// 健康检查端点
+app.get('/health', (req, res) => {
+  res.json({ status: 'OK', timestamp: new Date().toISOString() });
+});
+
+// 根路径
+app.get('/', (req, res) => {
+  res.json({ 
+    message: 'Sui地址交易哈希查询API服务',
+    version: '1.0.0',
+    endpoints: {
+      health: '/health',
+      transactionHashes: '/api/address/transaction-hashes?address=<地址>&[startTime=<开始时间>]&[endTime=<结束时间>]&[limit=<数量>]'
+    },
+    examples: [
+      {
+        description: '查询指定地址的所有交易哈希（默认100条）',
+        url: '/api/address/transaction-hashes?address=0x6864a6f921804860930db6ddbe2e16acdf8504495ea7481637a1c8b9a8fe54b::cetus::CETUS'
+      },
+      {
+        description: '查询指定时间范围内的交易哈希',
+        url: '/api/address/transaction-hashes?address=0x6864a6f921804860930db6ddbe2e16acdf8504495ea7481637a1c8b9a8fe54b::cetus::CETUS&startTime=2024-01-01T00:00:00Z&endTime=2024-01-31T23:59:59Z'
+      },
+      {
+        description: '查询指定数量的交易哈希',
+        url: '/api/address/transaction-hashes?address=0x6864a6f921804860930db6ddbe2e16acdf8504495ea7481637a1c8b9a8fe54b::cetus::CETUS&limit=50'
+      }
+    ],
+    note: '时间参数 startTime 和 endTime 是可选的，如果不提供则返回所有交易'
+  });
+});
+
+// 错误处理中间件
+app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error('错误:', err);
+  res.status(500).json({ 
+    error: '服务器内部错误',
+    message: err.message 
+  });
+});
+
+// 404处理
+app.use('*', (req, res) => {
+  res.status(404).json({ error: '接口不存在' });
+});
+
+// 启动服务器
+app.listen(PORT, () => {
+  console.log(`🚀 服务器运行在端口 ${PORT}`);
+  console.log(`📊 健康检查: http://localhost:${PORT}/health`);
+  console.log(`🔍 交易哈希查询: http://localhost:${PORT}/api/address/transaction-hashes`);
+  console.log(`📖 API文档: http://localhost:${PORT}/`);
+});
