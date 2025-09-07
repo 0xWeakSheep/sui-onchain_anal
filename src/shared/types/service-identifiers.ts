@@ -11,6 +11,9 @@ export const SERVICE_IDENTIFIERS = {
   
   // HTTP 客户端服务
   HTTP_CLIENT: Symbol('HttpClient'),
+  
+  // 统计服务
+  STATISTICS_SERVICE: Symbol('StatisticsService'),
 } as const;
 
 export type ServiceIdentifier = typeof SERVICE_IDENTIFIERS[keyof typeof SERVICE_IDENTIFIERS];
